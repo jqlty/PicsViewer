@@ -1,10 +1,16 @@
 use image::GenericImageView;
-use std::io::Cursor;
 use image::codecs::jpeg::JpegEncoder;
+use image::io::Reader;
+use std::io::Cursor;
 
 pub fn load_image_optimized(path: String) -> Vec<u8> {
-    // 1. 加载原图
-    let img = image::open(path).expect("Failed to open image");
+    // 1. 加载原图（解除默认内存限制，避免大图解码时报 InsufficientMemory）
+    let mut reader = Reader::open(&path)
+        .expect("Failed to open file")
+        .with_guessed_format()
+        .expect("Failed to guess format");
+    reader.no_limits();
+    let img = reader.decode().expect("Failed to decode image");
     let (width, height) = img.dimensions();
     
     // 2. 高质量缩放逻辑 (Lanczos3)
